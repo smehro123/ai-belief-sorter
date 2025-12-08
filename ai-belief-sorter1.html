@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI & the God Within – Agree/Disagree Sorter</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --panel-alt: #f9fafb;
+      --accent: #1d4ed8;        /* Indigo (WordPress site accent) */
+      --accent-soft: rgba(29, 78, 216, 0.08);
+      --text: #111827;
+      --muted: #4b5563;
+      --border-subtle: #d1d5db;
+      --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.13);
+      --radius-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1200px;
+      background: var(--panel);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-subtle);
+    }
+
+    header { text-align: center; margin-bottom: 20px; }
+
+    h1 {
+      font-size: clamp(1.4rem, 4vw, 1.8rem);
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel-alt);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .panel h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 10px;
+      color: var(--muted);
+    }
+
+    .zone {
+      min-height: 280px;
+      max-height: 480px;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px dashed var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .zone::-webkit-scrollbar { width: 6px; }
+    .zone::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Cards */
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.85rem;
+      line-height: 1.35;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+      cursor: grab;
+      user-select: none;
+    }
+
+    .card.dragging {
+      opacity: 0.85;
+      transform: scale(1.03);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.2);
+    }
+
+    /* Footer stats */
+    .stats {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header>
+    <h1>AI & The God Within</h1>
+    <p class="subtitle">Drag each statement into AGREE or DISAGREE</p>
+  </header>
+
+  <div class="layout">
+    <!-- Pool -->
+    <section class="panel">
+      <h2>Statements</h2>
+      <div id="pool" class="zone"></div>
+      <p class="stats" id="pool-count">0 statements</p>
+    </section>
+
+    <!-- Agree / Disagree -->
+    <section class="panel">
+      <h2>Your Responses</h2>
+      <div style="display:flex; gap:16px; flex-direction:column;">
+
+        <div>
+          <h3 style="margin-bottom:6px; color:#1d4ed8;">AGREE</h3>
+          <div id="agree" class="zone"></div>
+        </div>
+
+        <div>
+          <h3 style="margin-bottom:6px; color:#dc2626;">DISAGREE</h3>
+          <div id="disagree" class="zone"></div>
+        </div>
+
+      </div>
+      <p class="stats" id="response-count">0 sorted</p>
+    </section>
+  </div>
+</div>
+
+<script>
+  const statements = [
+    "AI cannot meaningfully support inner or spiritual exploration.",
+    "AI may be useful for information, but not for personal insight.",
+    "Inner truth can only be discovered through human experience, not algorithms.",
+    "AI feels too mechanical or impersonal to help with inner inquiry.",
+    "Using AI for spiritual exploration risks creating dependency or confusion.",
+
+    "AI can help me see patterns in my thinking that I might otherwise miss.",
+    "AI can act as a neutral mirror that reflects my own words back to me more clearly.",
+    "AI can help me question assumptions I didn’t realize I was holding.",
+    "AI can support introspection by helping me articulate things I feel but cannot express.",
+    "AI can help me uncover hidden beliefs or emotional loops.",
+
+    "AI is helpful for organizing my thoughts during self-reflection.",
+    "AI can help me examine ego patterns without judgment.",
+    "AI can help me translate vague inner experiences into clearer language.",
+    "AI can assist in developing personal practices like journaling or self-inquiry.",
+    "AI can increase my self-awareness by highlighting inconsistencies or themes.",
+
+    "AI helps me access a deeper level of clarity about myself.",
+    "AI can guide me into reflections that feel closer to the Silent Witness.",
+    "AI can help me notice the difference between my Ego-I and my Witness-I.",
+    "AI can support my movement toward inner presence or awareness.",
+    "AI can play a meaningful role in my journey of self-discovery.",
+
+    "AI helps me articulate experiences that feel spiritual or transcendent.",
+    "AI can help me explore the idea of a Divine within in a grounded way.",
+    "AI can deepen my understanding of consciousness.",
+    "AI may help me dissolve limiting beliefs that obscure inner truth.",
+    "AI can be part of a modern spiritual toolkit.",
+
+    "AI should support inner work, not replace personal experience.",
+    "I use AI as a tool, while remaining grounded in my own judgment.",
+    "AI can assist with exploration, but only I can experience the Divine within.",
+    "AI amplifies my self-inquiry but does not define it.",
+    "AI is most helpful when combined with silence, presence, or direct experience."
+  ];
+
+  const pool = document.getElementById("pool");
+  const agree = document.getElementById("agree");
+  const disagree = document.getElementById("disagree");
+
+  const poolCount = document.getElementById("pool-count");
+  const responseCount = document.getElementById("response-count");
+
+  let activeCard = null;
+  let originZone = null;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  function updateCounts() {
+    poolCount.textContent = `${pool.querySelectorAll(".card").length} statements`;
+    const sorted = agree.querySelectorAll(".card").length + disagree.querySelectorAll(".card").length;
+    responseCount.textContent = `${sorted} sorted`;
+  }
+
+  function createCard(text) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.textContent = text;
+    enableDrag(card);
+    return card;
+  }
+
+  function init() {
+    statements.sort(() => Math.random() - 0.5);
+    statements.forEach(text => pool.appendChild(createCard(text)));
+    updateCounts();
+  }
+
+  function enableDrag(card) {
+    card.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      activeCard = card;
+      originZone = card.parentElement;
+      const rect = card.getBoundingClientRect();
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = e.clientY - rect.top;
+      card.classList.add("dragging");
+      card.style.position = "fixed";
+      card.style.zIndex = "1000";
+      moveCard(e.clientX, e.clientY);
+
+      document.addEventListener("pointermove", onPointerMove);
+      document.addEventListener("pointerup", onPointerUp, { once: true });
+    });
+  }
+
+  function moveCard(x, y) {
+    if (!activeCard) return;
+    activeCard.style.left = x - dragOffsetX + "px";
+    activeCard.style.top = y - dragOffsetY + "px";
+  }
+
+  function onPointerMove(e) {
+    if (activeCard) moveCard(e.clientX, e.clientY);
+  }
+
+  function getDropZone(x, y) {
+    const zones = [pool, agree, disagree];
+    for (const z of zones) {
+      const r = z.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return z;
+    }
+    return null;
+  }
+
+  function onPointerUp(e) {
+    if (!activeCard) return;
+
+    const dropZone = getDropZone(e.clientX, e.clientY) || originZone;
+
+    activeCard.style.position = "";
+    activeCard.style.left = "";
+    activeCard.style.top = "";
+    activeCard.style.zIndex = "";
+    activeCard.classList.remove("dragging");
+
+    dropZone.appendChild(activeCard);
+
+    activeCard = null;
+    originZone = null;
+    document.removeEventListener("pointermove", onPointerMove);
+
+    updateCounts();
+  }
+
+  init();
+</script>
+
+</body>
+</html>
